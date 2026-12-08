@@ -1,0 +1,32 @@
+/* Tool-specific layout on top of the shared Open MSME style.css. */
+.row3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.row4 { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+@media (max-width:620px){ .row2, .row3, .row4 { grid-template-columns:1fr 1fr; } }
+section.card h2.sec { margin-top:22px; padding-top:16px; border-top:1px solid var(--line); }
+.fine { font-size:.8rem; color:var(--ink-3); margin:6px 0 12px; }
+.fine.warn { border-left:3px solid var(--warn); padding-left:8px; }
+.note.bad { border-left-color:var(--bad); color:var(--ink-2); }
+.note ul { margin:0; padding-left:18px; }
+.cols + section.card { margin-top:0; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.recipe { width:100%; border-collapse:collapse; }
+.recipe th { text-align:left; font-size:.8rem; color:var(--ink-3); font-weight:600; padding:0 4px 6px; }
+.recipe td { padding:4px; vertical-align:middle; }
+.recipe .w { width:120px; }
+.recipe .x, .breakdown .x { width:44px; text-align:right; }
+.btn.del { padding:8px 12px; line-height:1; }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+.btnrow.tight { margin-top:8px; }
+.breakdown thead th { font-size:.8rem; color:var(--ink-3); font-weight:600; }
+.panel tr.sub td:first-child { padding-left:18px; color:var(--ink-2); }
+.panel td:first-child { font-weight:600; }
+.panel tr.sub td:first-child { font-weight:400; }
+.scroll { overflow-x:auto; position:relative; }
+.recipe { position:relative; }
+.mine { margin-bottom:8px; }
+@media print {
+  .hero, .cols > section.card:first-child, .mine, .prose, #msgs { display:none; }
+  .cols.calc { grid-template-columns:1fr; padding:0; }
+  .sticky { position:static; }
+  .panel-card .fine:last-of-type { display:block; }
+}

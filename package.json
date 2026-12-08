@@ -1,0 +1,6 @@
+{
+  "name": "nutrition-panel-builder",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node --test" }
+}

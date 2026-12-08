@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+  <title>Nutrition panel builder for packaged food · Open MSME</title>
+  <meta name="description" content="Enter a recipe and get per-100 g and per-serve energy, protein, carbohydrate, sugars, fat, saturated fat and sodium with % RDA — free for small food makers in India and the Philippines.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="Nutrition panel builder for packaged food · Open MSME">
+  <meta property="og:description" content="Recipe in, nutrition information panel out — per 100 g, per serve and % RDA, computed in your browser.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/accent.css">
+  <link rel="stylesheet" href="assets/tool.css">
+  <script src="assets/theme-init.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">
+        <span class="dot"></span><b>Open MSME</b><span class="tag">nutrition panel</span>
+      </a>
+      <span class="sp"></span>
+      <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+      <button class="themer" data-themer type="button">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">Food · India &amp; Philippines</div>
+        <h1>Nutrition panel builder for packaged food</h1>
+        <p class="lede">Enter your recipe by weight and get a nutrition information panel — per 100 g, per serve and % RDA — computed from an ingredient composition table, before you pay for a lab test.</p>
+        <div class="who">
+          <span class="pill">Snacks, bakery, beverages, ready-to-eat</span>
+          <span class="pill reg">FSSAI nutrition labelling</span>
+          <span class="pill reg">PH FDA nutrition facts</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="cols calc">
+        <section class="card">
+          <h2>Recipe</h2>
+          <div class="field">
+            <label for="name">Product name</label>
+            <input type="text" id="name" maxlength="80">
+          </div>
+
+          <table class="recipe">
+            <thead><tr><th>Ingredient</th><th class="w">Weight</th><th class="x"><span class="sr">Remove</span></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div class="btnrow tight">
+            <button class="btn ghost" id="add" type="button">+ Add ingredient</button>
+          </div>
+          <p class="fine">Ingredients going in: <b id="raw-weight">—</b>. Missing one? Add it under <a href="#mine">My ingredients</a>.</p>
+
+          <h2 class="sec">Finished product</h2>
+          <div class="row2">
+            <div class="field">
+              <label for="finalWeight">Finished weight <span class="hint">after cooking / baking</span></label>
+              <div class="inp has-suf">
+                <input type="number" id="finalWeight" min="0" step="any" inputmode="decimal">
+                <span class="suf">g</span>
+              </div>
+            </div>
+            <div class="field">
+              <label>Declare per</label>
+              <div class="seg" role="group" aria-label="Declare per">
+                <button type="button" data-basis="g" aria-pressed="true">100 g (solid)</button>
+                <button type="button" data-basis="ml" aria-pressed="false">100 ml (liquid)</button>
+              </div>
+            </div>
+          </div>
+          <p class="fine">Weigh the whole batch after cooking. Leave blank to use the ingredient total (no loss).</p>
+          <div class="field" id="density-field" hidden>
+            <label for="density">Density <span class="hint">g per ml — weigh 100 ml of the finished drink</span></label>
+            <div class="inp has-suf">
+              <input type="number" id="density" min="0" step="any" inputmode="decimal">
+              <span class="suf">g/ml</span>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="serveSize">Serving size</label>
+              <div class="inp has-suf">
+                <input type="number" id="serveSize" min="0" step="any" inputmode="decimal">
+                <span class="suf basis-unit">g</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="packSize">Net quantity per pack <span class="hint">optional</span></label>
+              <div class="inp has-suf">
+                <input type="number" id="packSize" min="0" step="any" inputmode="decimal">
+                <span class="suf basis-unit">g</span>
+              </div>
+            </div>
+          </div>
+
+          <h2 class="sec">Reference intakes for % RDA</h2>
+          <div class="field">
+            <label for="preset">Start from</label>
+            <select id="preset"></select>
+          </div>
+          <p class="fine warn">Starting values — check current rules. Confirm every reference amount against the current FSSAI or PH FDA labelling rules; a blank field shows no %.</p>
+          <div class="row3">
+            <div class="field"><label for="rda-energy">Energy</label><div class="inp has-suf"><input type="number" id="rda-energy" min="0" step="any"><span class="suf">kcal</span></div></div>
+            <div class="field"><label for="rda-protein">Protein</label><div class="inp has-suf"><input type="number" id="rda-protein" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="rda-carb">Carbohydrate</label><div class="inp has-suf"><input type="number" id="rda-carb" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="rda-addedSugars">Added sugars</label><div class="inp has-suf"><input type="number" id="rda-addedSugars" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="rda-fat">Total fat</label><div class="inp has-suf"><input type="number" id="rda-fat" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="rda-satFat">Saturated fat</label><div class="inp has-suf"><input type="number" id="rda-satFat" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="rda-sodium">Sodium</label><div class="inp has-suf"><input type="number" id="rda-sodium" min="0" step="any"><span class="suf">mg</span></div></div>
+          </div>
+
+          <details class="assumptions">
+            <summary>Energy conversion factors (kcal per g)</summary>
+            <div class="row3">
+              <div class="field"><label for="f-protein">Protein</label><input type="number" id="f-protein" min="0" step="any"></div>
+              <div class="field"><label for="f-carb">Carbohydrate</label><input type="number" id="f-carb" min="0" step="any"></div>
+              <div class="field"><label for="f-fat">Fat</label><input type="number" id="f-fat" min="0" step="any"></div>
+            </div>
+            <p>The general 4 / 4 / 9 factors are the default. Change them only if your labelling rules or lab ask for different ones.</p>
+          </details>
+        </section>
+
+        <section class="card sticky panel-card">
+          <h2>Nutrition information</h2>
+          <div class="result-primary">
+            <div class="k" id="p-name">—</div>
+            <div class="v" id="p-energy">—</div>
+            <div class="sub" id="p-serves">—</div>
+          </div>
+          <div id="msgs" aria-live="polite"></div>
+          <table class="breakdown panel">
+            <thead><tr><th>Nutrient</th><th class="num" id="h-100">Per 100 g</th><th class="num" id="h-serve">Per serve</th><th class="num">% RDA per serve</th></tr></thead>
+            <tbody id="panel-rows"></tbody>
+          </table>
+          <p class="fine" id="p-salt"></p>
+          <p class="fine" id="p-loss"></p>
+          <p class="fine">Calculated from ingredient composition data, not a laboratory analysis.</p>
+          <div class="btnrow">
+            <button class="btn primary" id="print" type="button">Print / Save PDF</button>
+            <button class="btn ghost" id="csv" type="button">Download CSV</button>
+            <button class="btn ghost" id="reset" type="button">Reset example</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="card mine" id="mine">
+        <h2>My ingredients</h2>
+        <p class="fine">Add an ingredient the table doesn't have, or your supplier's exact values — copy them per 100 g from IFCT 2017, the Philippine Food Composition Tables, a supplier specification or a lab report. Saved in this browser only.</p>
+        <form id="custom-form" novalidate>
+          <div class="field">
+            <label for="c-name">Ingredient name</label>
+            <input type="text" id="c-name" maxlength="80" required>
+          </div>
+          <div class="row4">
+            <div class="field"><label for="c-protein">Protein</label><div class="inp has-suf"><input type="number" id="c-protein" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="c-carb">Carbohydrate</label><div class="inp has-suf"><input type="number" id="c-carb" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="c-sugars">Total sugars</label><div class="inp has-suf"><input type="number" id="c-sugars" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="c-addedSugars">Added sugars</label><div class="inp has-suf"><input type="number" id="c-addedSugars" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="c-fat">Total fat</label><div class="inp has-suf"><input type="number" id="c-fat" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="c-satFat">Saturated fat</label><div class="inp has-suf"><input type="number" id="c-satFat" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="c-sodium">Sodium</label><div class="inp has-suf"><input type="number" id="c-sodium" min="0" step="any"><span class="suf">mg</span></div></div>
+          </div>
+          <p class="fine">All values per 100 g. Blank counts as 0.</p>
+          <div class="btnrow tight"><button class="btn primary" type="submit">Save ingredient</button></div>
+          <div id="custom-msg" class="note" role="status" hidden></div>
+        </form>
+        <p class="fine" id="custom-empty">No ingredients of your own yet.</p>
+        <div class="scroll">
+          <table class="breakdown">
+            <thead><tr><th>Name</th><th class="num">Protein</th><th class="num">Carb</th><th class="num">Sugars</th><th class="num">Added</th><th class="num">Fat</th><th class="num">Sat. fat</th><th class="num">Sodium mg</th><th class="x"><span class="sr">Delete</span></th></tr></thead>
+            <tbody id="custom-list"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="prose">
+        <h2>How it works</h2>
+        <p>Every ingredient in the table carries its composition <strong>per 100 g</strong>: protein, carbohydrate, total sugars, added sugars, total fat, saturated fat and sodium. The tool multiplies each by the grams you use (<code>value × grams ÷ 100</code>) and adds them up to get the nutrients in the whole batch.</p>
+        <p>Cooking and baking drive off water. You weigh the finished batch, and the tool divides the batch totals by that <strong>finished weight</strong> to get values <strong>per 100 g of the product as sold</strong> — so a biscuit that lost 10% of its weight in the oven is correctly more concentrated than its raw dough. For drinks, per 100 ml is per 100 g multiplied by the density.</p>
+        <p><strong>Energy</strong> is calculated from the macronutrients with the general conversion factors — protein 4, carbohydrate 4 and fat 9 kcal per gram — and shown in kJ too (1 kcal = 4.184 kJ). <strong>Per serve</strong> is per 100 scaled to your serving size, and <strong>% RDA</strong> is the per-serve amount divided by the reference intake you set.</p>
+
+        <details class="assumptions">
+          <summary>Assumptions &amp; data</summary>
+          <p>The bundled table is a <strong>starter set</strong> of rounded per-100 g values. Rows marked as USDA are transcribed from USDA FoodData Central (SR Legacy) entries; rows marked "typical value" are typical published figures for regional items such as atta, ragi and jaggery. Before printing a label, check each ingredient you use against <strong>IFCT 2017</strong> (ICMR-NIN, India), the <strong>Philippine Food Composition Tables</strong> (DOST-FNRI) or your supplier's specification, and add your own values under My ingredients.</p>
+          <p>Only water is assumed to be lost in cooking; nutrients themselves are not degraded or lost into frying oil. Oil <em>absorbed</em> during frying should be entered as an ingredient (weigh the oil before and after).</p>
+          <p>Added sugars come only from ingredients that are themselves added sugar (sugar, jaggery, honey, the added part of condensed milk). Carbohydrate follows the source table, which for USDA rows is "by difference" and includes dietary fibre.</p>
+          <p>Values are shown to whole kcal and mg, and 0.1 g otherwise. Regulatory rounding rules and declaration tolerances are not applied — check the current rules for how to round and when a value may be declared as zero.</p>
+          <p>Reference intakes are starting values for each preset and can all be edited. Salt equivalent uses sodium × 2.5.</p>
+          <p>Your recipe and your own ingredients are saved in this browser's local storage. Nothing is sent anywhere.</p>
+        </details>
+
+        <div class="note">A calculated estimate to prepare a label draft — not a substitute for the rules or for a laboratory analysis where your regulator requires one. Confirm the format, mandatory nutrients and reference values against the current FSSAI or PH FDA rules.</div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+      <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+    </div>
+  </footer>
+
+  <script src="assets/ui.js"></script>
+  <script src="assets/foods.js"></script>
+  <script src="assets/nutri.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
