@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
   <title>Nutrition panel builder for packaged food · Open MSME</title>
-  <meta name="description" content="Enter a recipe and get per-100 g and per-serve energy, protein, carbohydrate, sugars, fat, saturated fat and sodium with % RDA — free for small food makers in India and the Philippines.">
+  <meta name="description" content="Enter a recipe and get per-100 g and per-serve energy, protein, carbohydrate, sugars, fibre, fat, saturated and trans fat, cholesterol and sodium with % RDA (India) or %REI/RNI (Philippines, PDRI 2015) — free for small food makers.">
   <meta name="color-scheme" content="light dark">
   <meta property="og:title" content="Nutrition panel builder for packaged food · Open MSME">
-  <meta property="og:description" content="Recipe in, nutrition information panel out — per 100 g, per serve and % RDA, computed in your browser.">
+  <meta property="og:description" content="Recipe in, nutrition information panel out — per 100 g, per serve and % RDA or %REI/RNI, computed in your browser.">
   <meta property="og:type" content="website">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css">
@@ -33,7 +33,7 @@
       <div class="wrap">
         <div class="eyebrow">Food · India &amp; Philippines</div>
         <h1>Nutrition panel builder for packaged food</h1>
-        <p class="lede">Enter your recipe by weight and get a nutrition information panel — per 100 g, per serve and % RDA — computed from an ingredient composition table, before you pay for a lab test.</p>
+        <p class="lede">Enter your recipe by weight and get a nutrition information panel — per 100 g, per serve and % RDA (India) or %REI/RNI (Philippines) — computed from an ingredient composition table, before you pay for a lab test.</p>
         <div class="who">
           <span class="pill">Snacks, bakery, beverages, ready-to-eat</span>
           <span class="pill reg">FSSAI nutrition labelling</span>
@@ -102,12 +102,14 @@
             </div>
           </div>
 
-          <h2 class="sec">Reference intakes for % RDA</h2>
+          <h2 class="sec">Reference intakes for % per serve</h2>
           <div class="field">
             <label for="preset">Start from</label>
             <select id="preset"></select>
           </div>
-          <p class="fine warn">Starting values — check current rules. Confirm every reference amount against the current FSSAI or PH FDA labelling rules; a blank field shows no %.</p>
+          <p class="fine" id="preset-source"></p>
+          <div id="saved-notes"></div>
+          <p class="fine warn">Starting values — check current rules. Confirm every reference amount against the current FSSAI or PH FDA labelling rules; a blank field shows no %. For a Philippine food meant for children, enter that age group's PDRI 2015 values (for example 6–9 years, male: 1,600 kcal, protein 30 g, fibre 14 g) and print that group in the "Based on" line.</p>
           <div class="row3">
             <div class="field"><label for="rda-energy">Energy</label><div class="inp has-suf"><input type="number" id="rda-energy" min="0" step="any"><span class="suf">kcal</span></div></div>
             <div class="field"><label for="rda-protein">Protein</label><div class="inp has-suf"><input type="number" id="rda-protein" min="0" step="any"><span class="suf">g</span></div></div>
@@ -115,6 +117,8 @@
             <div class="field"><label for="rda-addedSugars">Added sugars</label><div class="inp has-suf"><input type="number" id="rda-addedSugars" min="0" step="any"><span class="suf">g</span></div></div>
             <div class="field"><label for="rda-fat">Total fat</label><div class="inp has-suf"><input type="number" id="rda-fat" min="0" step="any"><span class="suf">g</span></div></div>
             <div class="field"><label for="rda-satFat">Saturated fat</label><div class="inp has-suf"><input type="number" id="rda-satFat" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="rda-transFat">Trans fat</label><div class="inp has-suf"><input type="number" id="rda-transFat" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="rda-fibre">Dietary fibre</label><div class="inp has-suf"><input type="number" id="rda-fibre" min="0" step="any"><span class="suf">g</span></div></div>
             <div class="field"><label for="rda-sodium">Sodium</label><div class="inp has-suf"><input type="number" id="rda-sodium" min="0" step="any"><span class="suf">mg</span></div></div>
           </div>
 
@@ -138,9 +142,10 @@
           </div>
           <div id="msgs" aria-live="polite"></div>
           <table class="breakdown panel">
-            <thead><tr><th>Nutrient</th><th class="num" id="h-100">Per 100 g</th><th class="num" id="h-serve">Per serve</th><th class="num">% RDA per serve</th></tr></thead>
+            <thead><tr><th>Nutrient</th><th class="num" id="h-100">Per 100 g</th><th class="num" id="h-serve">Per serve</th><th class="num" id="h-pct">% RDA per serve</th></tr></thead>
             <tbody id="panel-rows"></tbody>
           </table>
+          <p class="fine" id="p-basis"></p>
           <p class="fine" id="p-salt"></p>
           <p class="fine" id="p-loss"></p>
           <p class="fine">Calculated from ingredient composition data, not a laboratory analysis.</p>
@@ -168,15 +173,18 @@
             <div class="field"><label for="c-fat">Total fat</label><div class="inp has-suf"><input type="number" id="c-fat" min="0" step="any"><span class="suf">g</span></div></div>
             <div class="field"><label for="c-satFat">Saturated fat</label><div class="inp has-suf"><input type="number" id="c-satFat" min="0" step="any"><span class="suf">g</span></div></div>
             <div class="field"><label for="c-sodium">Sodium</label><div class="inp has-suf"><input type="number" id="c-sodium" min="0" step="any"><span class="suf">mg</span></div></div>
+            <div class="field"><label for="c-transFat">Trans fat <span class="hint">optional</span></label><div class="inp has-suf"><input type="number" id="c-transFat" min="0" step="any"><span class="suf">g</span></div></div>
+            <div class="field"><label for="c-cholesterol">Cholesterol <span class="hint">optional</span></label><div class="inp has-suf"><input type="number" id="c-cholesterol" min="0" step="any"><span class="suf">mg</span></div></div>
+            <div class="field"><label for="c-fibre">Dietary fibre <span class="hint">optional</span></label><div class="inp has-suf"><input type="number" id="c-fibre" min="0" step="any"><span class="suf">g</span></div></div>
           </div>
-          <p class="fine">All values per 100 g. Blank counts as 0.</p>
+          <p class="fine">All values per 100 g. Blank counts as 0, except trans fat, cholesterol and fibre: blank there means "not known", and the panel then shows that row as not calculated.</p>
           <div class="btnrow tight"><button class="btn primary" type="submit">Save ingredient</button></div>
           <div id="custom-msg" class="note" role="status" hidden></div>
         </form>
         <p class="fine" id="custom-empty">No ingredients of your own yet.</p>
         <div tabindex="0" class="scroll">
           <table class="breakdown">
-            <thead><tr><th>Name</th><th class="num">Protein</th><th class="num">Carb</th><th class="num">Sugars</th><th class="num">Added</th><th class="num">Fat</th><th class="num">Sat. fat</th><th class="num">Sodium mg</th><th class="x"><span class="sr">Delete</span></th></tr></thead>
+            <thead><tr><th>Name</th><th class="num">Protein</th><th class="num">Carb</th><th class="num">Sugars</th><th class="num">Added</th><th class="num">Fat</th><th class="num">Sat. fat</th><th class="num">Sodium mg</th><th class="num">Trans fat</th><th class="num">Chol. mg</th><th class="num">Fibre</th><th class="x"><span class="sr">Delete</span></th></tr></thead>
             <tbody id="custom-list"></tbody>
           </table>
         </div>
@@ -184,9 +192,15 @@
 
       <section class="prose">
         <h2>How it works</h2>
-        <p>Every ingredient in the table carries its composition <strong>per 100 g</strong>: protein, carbohydrate, total sugars, added sugars, total fat, saturated fat and sodium. The tool multiplies each by the grams you use (<code>value × grams ÷ 100</code>) and adds them up to get the nutrients in the whole batch.</p>
+        <p>Every ingredient in the table carries its composition <strong>per 100 g</strong>: protein, carbohydrate, total sugars, added sugars, total fat, saturated fat and sodium. Trans fat, cholesterol and dietary fibre are optional figures you add under My ingredients; the bundled table carries none, so those rows read "not calculated" until every ingredient you use has them. The tool multiplies each by the grams you use (<code>value × grams ÷ 100</code>) and adds them up to get the nutrients in the whole batch.</p>
         <p>Cooking and baking drive off water. You weigh the finished batch, and the tool divides the batch totals by that <strong>finished weight</strong> to get values <strong>per 100 g of the product as sold</strong> — so a biscuit that lost 10% of its weight in the oven is correctly more concentrated than its raw dough. For drinks, per 100 ml is per 100 g multiplied by the density.</p>
-        <p><strong>Energy</strong> is calculated from the macronutrients with the general conversion factors — protein 4, carbohydrate 4 and fat 9 kcal per gram — and shown in kJ too (1 kcal = 4.184 kJ). <strong>Per serve</strong> is per 100 scaled to your serving size, and <strong>% RDA</strong> is the per-serve amount divided by the reference intake you set.</p>
+        <p><strong>Energy</strong> is calculated from the macronutrients with the general conversion factors — protein 4, carbohydrate 4 and fat 9 kcal per gram — and shown in kJ too (1 kcal = 4.184 kJ). <strong>Per serve</strong> is per 100 scaled to your serving size, and <strong>% per serve</strong> is the per-serve amount divided by the reference intake you set.</p>
+        <h3>Which rows a panel needs</h3>
+        <ul>
+          <li><strong>India</strong> (FSS Labelling and Display Regulations 2020, reg. 5(3)(b)): energy, protein, carbohydrate, total sugars, added sugars, total fat, saturated fat, trans fat, cholesterol and sodium, per 100 g/ml and per serve with % RDA. Saturated and trans fat are required when total fat is above 0.5%; cholesterol when the food contains animal fat and total fat is above 0.5%. Dietary fibre is not in the list.</li>
+          <li><strong>Philippines</strong> (AO 2014-0030, VI.A.11): calories, total fat, saturated fat, trans fat, cholesterol, sodium, total carbohydrate, dietary fibre, sugar and protein. Percentages are %REI/RNI from the 2015 Philippine Dietary Reference Intakes (FDA Circular 2023-009, September 2023), whole numbers, with "Based on PDRI 2015" and the age group on the panel; only energy, protein, fibre and sodium carry a percentage. Until 29 December 2026 this tool suggested the Codex values for Philippine labels, which was wrong.</li>
+        </ul>
+        <p>The panel names any required row it could not calculate. Exemptions (very small packs, bottled water and others) are not modelled.</p>
 
         <details class="assumptions">
           <summary>Assumptions &amp; data</summary>

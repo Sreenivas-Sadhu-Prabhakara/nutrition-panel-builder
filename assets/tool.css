@@ -30,3 +30,6 @@ section.card h2.sec { margin-top:22px; padding-top:16px; border-top:1px solid va
   .sticky { position:static; }
   .panel-card .fine:last-of-type { display:block; }
 }
+
+/* long source URLs and warnings wrap instead of widening the page on a phone */
+#preset-source, #saved-notes, #msgs { overflow-wrap: anywhere; }

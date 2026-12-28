@@ -17,8 +17,9 @@
     finalWeight: "900", basis: "g", density: "1.03", serveSize: "30", packSize: "150",
     preset: "fssai", rda: null, factors: { protein: "4", carb: "4", fat: "9" }
   };
-  var RDA_FIELDS = ["energy", "protein", "carb", "addedSugars", "fat", "satFat", "sodium"];
+  var RDA_FIELDS = ["energy", "protein", "carb", "addedSugars", "fat", "satFat", "transFat", "fibre", "sodium"];
   var CUSTOM_FIELDS = ["protein", "carb", "sugars", "addedSugars", "fat", "satFat", "sodium"];
+  var CUSTOM_OPT = ["transFat", "cholesterol", "fibre"]; // blank = not known, never 0
 
   function load(key, fallback) {
     try { var v = JSON.parse(localStorage.getItem(key)); return v || fallback; } catch (e) { return fallback; }
@@ -110,7 +111,39 @@
     document.querySelectorAll(".basis-unit").forEach(function (s) { s.textContent = state.basis; });
   }
 
-  function syncRdaInputs() { RDA_FIELDS.forEach(function (k) { $("rda-" + k).value = state.rda[k]; }); }
+  function syncRdaInputs() { RDA_FIELDS.forEach(function (k) { $("rda-" + k).value = state.rda[k] == null ? "" : state.rda[k]; }); }
+
+  // Saved settings a correction of this tool made out of date: named here, changed only by a button.
+  function renderSavedNotes() {
+    var box = $("saved-notes"), n = N.savedRdaNotes(state.preset, state.rda), p = N.RDA_PRESETS[state.preset];
+    box.textContent = "";
+    $("preset-source").textContent = p ? "Source: " + p.source : "";
+    function notice(text, buttons) {
+      var d = el("div", { class: "note" });
+      d.appendChild(el("p", null, text));
+      var row = el("div", { class: "btnrow tight" });
+      buttons.forEach(function (b) {
+        var btn = el("button", { type: "button", class: "btn ghost" }, b[0]);
+        btn.addEventListener("click", b[1]);
+        row.appendChild(btn);
+      });
+      d.appendChild(row); box.appendChild(d);
+    }
+    if (n.codexForPh && !state.codexKept) {
+      notice("You are using the Codex preset. Until 29 December 2026 this tool labelled it \u201cuse for PH\u201d. That was wrong: since FDA Circular 2023-009 (September 2023) a Philippine label uses the 2015 Philippine Dietary Reference Intakes (2,530 kcal, protein 71 g, fibre 25 g, sodium 2,000 mg, no % for fats, carbohydrate or sugars).", [
+        ["Switch to Philippines PDRI 2015", function () { state.preset = "ph_pdri2015"; state.rda = presetRda(state.preset); presetSel.value = state.preset; syncRdaInputs(); update(); }],
+        ["Keep Codex (not for a Philippine label)", function () { state.codexKept = true; update(); }]
+      ]);
+    }
+    if (n.blank.length) {
+      notice("Your saved reference values were made before this tool had " + n.blank.join(", ") +
+        " (added 29 December 2026), so they show no %. The preset now has: " +
+        n.blank.map(function (k) { return k + " " + p.ref[k]; }).join(", ") + ".", [
+        ["Fill these from the preset", function () { n.blank.forEach(function (k) { state.rda[k] = String(p.ref[k]); }); syncRdaInputs(); update(); }],
+        ["Leave them blank", function () { n.blank.forEach(function (k) { state.rda[k] = ""; }); update(); }]
+      ]);
+    }
+  }
 
   function num(s) { return N.parseNum(s); }
 
@@ -124,7 +157,8 @@
       serveSize: num(state.serveSize),
       packSize: num(state.packSize),
       factors: { protein: num(state.factors.protein), carb: num(state.factors.carb), fat: num(state.factors.fat) },
-      rda: (function () { var o = {}; RDA_FIELDS.forEach(function (k) { o[k] = num(state.rda[k]); }); return o; })()
+      rda: (function () { var o = {}; RDA_FIELDS.forEach(function (k) { o[k] = num(state.rda[k]); }); return o; })(),
+      market: (N.RDA_PRESETS[state.preset] || {}).market || null
     };
   }
 
@@ -134,7 +168,10 @@
     var input = gather();
     var res = N.compute(input);
     last = { res: res, input: input };
-    var b = state.basis;
+    var b = state.basis, preset = N.RDA_PRESETS[state.preset];
+    renderSavedNotes();
+    $("h-pct").textContent = preset ? preset.pctLabel : "% per serve";
+    $("p-basis").textContent = preset && preset.basedOn ? preset.basedOn : "";
     $("p-name").textContent = state.name || "Nutrition information";
     $("raw-weight").textContent = N.fmt(res.rawWeight, 0) + " g";
 
@@ -198,6 +235,7 @@
       var tr = el("tr");
       tr.appendChild(el("td", null, c.name));
       CUSTOM_FIELDS.forEach(function (k) { tr.appendChild(el("td", { class: "num" }, String(c[k]))); });
+      CUSTOM_OPT.forEach(function (k) { tr.appendChild(el("td", { class: "num" }, c[k] == null ? "not known" : String(c[k]))); });
       var td = el("td", { class: "x" });
       var del = el("button", { type: "button", class: "btn ghost del", "aria-label": "Delete " + c.name }, "×");
       del.addEventListener("click", function () {
@@ -212,6 +250,7 @@
     e.preventDefault();
     var f = { name: $("c-name").value.trim(), src: "mine" };
     CUSTOM_FIELDS.forEach(function (k) { var v = num($("c-" + k).value); f[k] = v == null ? 0 : v; });
+    CUSTOM_OPT.forEach(function (k) { f[k] = num($("c-" + k).value); });
     var errs = N.validateFood(f);
     var out = $("custom-msg");
     if (errs.length) { out.className = "note bad"; out.textContent = errs.join(". ") + "."; out.hidden = false; return; }
@@ -232,7 +271,7 @@
     bindValue("f-" + k, function () { return state.factors[k]; }, function (v) { state.factors[k] = v; });
   });
   RDA_FIELDS.forEach(function (k) {
-    bindValue("rda-" + k, function () { return state.rda[k]; }, function (v) { state.rda[k] = v; });
+    bindValue("rda-" + k, function () { return state.rda[k] == null ? "" : state.rda[k]; }, function (v) { state.rda[k] = v; });
   });
 
   var presetSel = $("preset");
@@ -252,7 +291,7 @@
   $("print").addEventListener("click", function () { window.print(); });
   $("csv").addEventListener("click", function () {
     if (!last || last.res.errors.length) return;
-    var blob = new Blob([N.panelCsv(last.res, last.input.serveSize)], { type: "text/csv" });
+    var blob = new Blob([N.panelCsv(last.res, last.input.serveSize, state.preset)], { type: "text/csv" });
     var a = el("a", { href: URL.createObjectURL(blob), download: (state.name || "nutrition-panel").replace(/[^\w-]+/g, "-").toLowerCase() + ".csv" });
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);

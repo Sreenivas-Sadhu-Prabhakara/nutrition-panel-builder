@@ -145,7 +145,7 @@ test("fmt rounds half-up and avoids negative zero", () => {
 test("panel rows and CSV export", () => {
   const r = run({ items: [{ food: food("sugar"), grams: 100 }], serveSize: 10, rda: N.RDA_PRESETS.usdv.ref });
   const rows = N.panelRows(r);
-  assert.deepEqual(rows.map((x) => x.key), ["energy", "protein", "carb", "sugars", "addedSugars", "fat", "satFat", "sodium"]);
+  assert.deepEqual(rows.map((x) => x.key), ["energy", "protein", "carb", "sugars", "addedSugars", "fibre", "fat", "satFat", "transFat", "cholesterol", "sodium"]);
   assert.equal(rows[0].per100, "400");
   assert.equal(rows[0].perServe, "40");
   assert.equal(rows[0].rda, "2%");
@@ -155,5 +155,66 @@ test("panel rows and CSV export", () => {
   assert.equal(csv[0], "Nutrient,Unit,Per 100 g,Per serve (10 g),% RDA per serve");
   assert.equal(csv[1], "Energy,kcal,400,40,2%");
   assert.equal(csv[2], "Energy,kJ,1674,167,");
-  assert.equal(csv.length, 10);
+  assert.equal(csv.length, 13);
+  assert.match(csv.find((l) => l.startsWith("of which trans fat")), /not calculated/);
+});
+
+test("Philippines PDRI 2015 preset (FDA Circular 2023-009)", () => {
+  const p = N.RDA_PRESETS.ph_pdri2015;
+  assert.equal(p.ref.energy, 2530);
+  assert.equal(p.ref.protein, 71);
+  assert.equal(p.ref.fibre, 25);
+  assert.equal(p.ref.sodium, 2000); // WHO 2012 limit, not the 500 mg in the annex table
+  for (const k of ["fat", "satFat", "transFat", "cholesterol", "carb", "sugars", "addedSugars"]) assert.equal(p.ref[k], null, k);
+  assert.equal(p.basedOn, "Based on PDRI 2015 (male, 19–29 years)");
+  // the auditor's example: protein 10 g per serve = 14%
+  const prot = { name: "p", protein: 100, carb: 0, sugars: 0, addedSugars: 0, fat: 0, satFat: 0, sodium: 0 };
+  const r = run({ items: [{ food: prot, grams: 100 }], serveSize: 10, rda: p.ref });
+  assert.equal(N.panelRows(r).find((x) => x.key === "protein").rda, "14%");
+  assert.equal(N.panelRows(r).find((x) => x.key === "satFat").rda, "");
+  const csv = N.panelCsv(r, 10, "ph_pdri2015").trim().split("\n");
+  assert.match(csv[0], /% REI\/RNI per serve/);
+  assert.equal(csv[csv.length - 1], '"Based on PDRI 2015 (male, 19–29 years)",,,,');
+  assert.doesNotMatch(N.RDA_PRESETS.codex.label, /use for PH/);
+});
+
+test("trans fat, cholesterol and fibre: calculated only when every ingredient used carries them", () => {
+  const a = { name: "A", protein: 0, carb: 50, sugars: 0, addedSugars: 0, fat: 20, satFat: 5, sodium: 0, transFat: 1, cholesterol: 30, fibre: 10 };
+  const b = { name: "B", protein: 0, carb: 50, sugars: 0, addedSugars: 0, fat: 20, satFat: 5, sodium: 0, transFat: 0, cholesterol: 0, fibre: 2 };
+  const both = run({ items: [{ food: a, grams: 50 }, { food: b, grams: 50 }] });
+  near(both.per100.transFat, 0.5);
+  near(both.per100.cholesterol, 15);
+  near(both.per100.fibre, 6);
+  // B with no figures (as saved before these fields existed): unknown, not zero
+  const old = { name: "B old", protein: 0, carb: 50, sugars: 0, addedSugars: 0, fat: 20, satFat: 5, sodium: 0 };
+  const part = run({ items: [{ food: a, grams: 50 }, { food: old, grams: 50 }] });
+  assert.deepEqual(part.errors, []);
+  assert.equal(part.per100.transFat, null);
+  assert.deepEqual(part.missing.transFat, ["B old"]);
+  assert.equal(N.panelRows(part).find((x) => x.key === "fibre").per100, "not calculated");
+  // a zero-gram row does not count as missing
+  assert.notEqual(run({ items: [{ food: a, grams: 50 }, { food: old, grams: 0 }] }).per100.transFat, null);
+  assert.match(N.validateFood({ ...a, transFat: 21 })[0], /Trans fat cannot exceed/);
+  assert.match(N.validateFood({ ...a, fibre: 60 })[0], /fibre cannot exceed/);
+  assert.match(N.validateFood({ ...a, cholesterol: -1 })[0], /cholesterol must be blank/);
+  assert.deepEqual(N.validateFood(old), []);
+});
+
+test("each market's required rows are named on the panel", () => {
+  const fatty = [{ food: food("ghee"), grams: 10 }, { food: food("maida"), grams: 90 }];
+  const ind = run({ items: fatty, market: "IN" });
+  assert.ok(ind.warnings.some((w) => /India: total fat is above 0.5%, so trans fat must be declared/.test(w)));
+  assert.ok(ind.warnings.some((w) => /India: if the product contains animal fat, cholesterol/.test(w)));
+  // fat at or under 0.5 g per 100 g: no trans fat duty
+  const lean = run({ items: [{ food: food("sugar"), grams: 100 }], market: "IN" });
+  assert.ok(!lean.warnings.some((w) => /India/.test(w)));
+  const ph = run({ items: [{ food: food("sugar"), grams: 100 }], market: "PH" });
+  for (const n of ["trans fat", "cholesterol", "dietary fibre"]) assert.ok(ph.warnings.some((w) => w.includes("Philippines: " + n + " is a required row")), n);
+});
+
+test("saved settings: Codex choice and blank reference fields are named, not changed", () => {
+  assert.deepEqual(N.savedRdaNotes("codex", { energy: "2000", protein: "50", satFat: "20", sodium: "2000" }), { codexForPh: true, blank: [] });
+  const oldIndia = { energy: "2000", protein: "", carb: "", addedSugars: "50", fat: "67", satFat: "22", sodium: "2000" };
+  assert.deepEqual(N.savedRdaNotes("fssai", oldIndia).blank, ["transFat"]);
+  assert.deepEqual(N.savedRdaNotes("fssai", { ...oldIndia, transFat: "" }).blank, []); // the owner blanked it
 });
