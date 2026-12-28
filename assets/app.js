@@ -136,9 +136,10 @@
       ]);
     }
     if (n.blank.length) {
-      notice("Your saved reference values were made before this tool had " + n.blank.join(", ") +
+      var nice = { transFat: "trans fat", fibre: "dietary fibre" }; // the two reference fields added on 29 Dec 2026
+      notice("Your saved reference values were made before this tool had " + n.blank.map(function (k) { return nice[k] || k; }).join(", ") +
         " (added 29 December 2026), so they show no %. The preset now has: " +
-        n.blank.map(function (k) { return k + " " + p.ref[k]; }).join(", ") + ".", [
+        n.blank.map(function (k) { return (nice[k] || k) + " " + p.ref[k]; }).join(", ") + ".", [
         ["Fill these from the preset", function () { n.blank.forEach(function (k) { state.rda[k] = String(p.ref[k]); }); syncRdaInputs(); update(); }],
         ["Leave them blank", function () { n.blank.forEach(function (k) { state.rda[k] = ""; }); update(); }]
       ]);
@@ -171,7 +172,7 @@
     var b = state.basis, preset = N.RDA_PRESETS[state.preset];
     renderSavedNotes();
     $("h-pct").textContent = preset ? preset.pctLabel : "% per serve";
-    $("p-basis").textContent = preset && preset.basedOn ? preset.basedOn : "";
+    $("p-basis").textContent = N.basedOnLine(state.preset, input.rda);
     $("p-name").textContent = state.name || "Nutrition information";
     $("raw-weight").textContent = N.fmt(res.rawWeight, 0) + " g";
 
@@ -208,8 +209,9 @@
     N.panelRows(res).forEach(function (r, i) {
       var tr = el("tr", r.sub ? { class: "sub" } : null);
       tr.appendChild(el("td", null, r.label + " (" + r.unit + ")"));
-      tr.appendChild(el("td", { class: "num" }, r.per100));
-      tr.appendChild(el("td", { class: "num" }, r.perServe));
+      var nc = r.per100 === "not calculated" ? "num nc" : "num"; // words, not digits: body font so the % column stays on a phone
+      tr.appendChild(el("td", { class: nc }, r.per100));
+      tr.appendChild(el("td", { class: nc }, r.perServe));
       tr.appendChild(el("td", { class: "num" }, r.rda));
       tbody.appendChild(tr);
       if (i === 0) {
@@ -291,7 +293,7 @@
   $("print").addEventListener("click", function () { window.print(); });
   $("csv").addEventListener("click", function () {
     if (!last || last.res.errors.length) return;
-    var blob = new Blob([N.panelCsv(last.res, last.input.serveSize, state.preset)], { type: "text/csv" });
+    var blob = new Blob([N.panelCsv(last.res, last.input.serveSize, state.preset, last.input.rda)], { type: "text/csv" });
     var a = el("a", { href: URL.createObjectURL(blob), download: (state.name || "nutrition-panel").replace(/[^\w-]+/g, "-").toLowerCase() + ".csv" });
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);

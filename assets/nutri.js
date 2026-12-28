@@ -89,6 +89,16 @@
     return { codexForPh: preset === "codex", blank: blank };
   }
 
+  /* The "Based on" line for a preset that needs one. It names the preset's age group only while every
+     reference value is still the preset's own; once one is changed (e.g. to a child's PDRI values) the
+     group is left blank for the maker to write in, never printed as a group that was not used. */
+  function basedOnLine(preset, rda) {
+    var p = RDA_PRESETS[preset];
+    if (!p || !p.basedOn) return "";
+    var same = !!rda && Object.keys(p.ref).every(function (k) { return (rda[k] == null ? null : rda[k]) === p.ref[k]; });
+    return same ? p.basedOn : "Based on PDRI 2015 (age and sex group: ____________)";
+  }
+
   function isNum(x) { return typeof x === "number" && isFinite(x); }
   function isPos(x) { return isNum(x) && x > 0; }
 
@@ -241,17 +251,17 @@
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
 
-  function panelCsv(res, serveSize, preset) {
+  function panelCsv(res, serveSize, preset, rda) {
     var b = res.basis, p = RDA_PRESETS[preset];
     var lines = [["Nutrient", "Unit", "Per 100 " + b, "Per serve (" + fmt(serveSize, 0) + " " + b + ")", p ? p.pctLabel : "% RDA per serve"]];
     panelRows(res).forEach(function (r) { lines.push([r.label, r.unit, r.per100, r.perServe, r.rda]); });
     lines.splice(2, 0, ["Energy", "kJ", fmt(res.per100.energyKj, 0), fmt(res.perServe.energyKj, 0), ""]);
-    if (p && p.basedOn) lines.push([p.basedOn, "", "", "", ""]);
+    if (p && p.basedOn) lines.push([basedOnLine(preset, rda), "", "", "", ""]);
     return lines.map(function (l) { return l.map(csvCell).join(","); }).join("\n") + "\n";
   }
 
   var api = {
-    KEYS: KEYS, OPT_KEYS: OPT_KEYS, requiredRowNotes: requiredRowNotes, savedRdaNotes: savedRdaNotes, KJ_PER_KCAL: KJ_PER_KCAL, DEFAULT_FACTORS: DEFAULT_FACTORS, RDA_PRESETS: RDA_PRESETS,
+    KEYS: KEYS, OPT_KEYS: OPT_KEYS, requiredRowNotes: requiredRowNotes, savedRdaNotes: savedRdaNotes, basedOnLine: basedOnLine, KJ_PER_KCAL: KJ_PER_KCAL, DEFAULT_FACTORS: DEFAULT_FACTORS, RDA_PRESETS: RDA_PRESETS,
     PANEL_ROWS: PANEL_ROWS, parseNum: parseNum, validateFood: validateFood, energyKcal: energyKcal,
     compute: compute, fmt: fmt, panelRows: panelRows, panelCsv: panelCsv
   };

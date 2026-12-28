@@ -172,10 +172,25 @@ test("Philippines PDRI 2015 preset (FDA Circular 2023-009)", () => {
   const r = run({ items: [{ food: prot, grams: 100 }], serveSize: 10, rda: p.ref });
   assert.equal(N.panelRows(r).find((x) => x.key === "protein").rda, "14%");
   assert.equal(N.panelRows(r).find((x) => x.key === "satFat").rda, "");
-  const csv = N.panelCsv(r, 10, "ph_pdri2015").trim().split("\n");
+  const csv = N.panelCsv(r, 10, "ph_pdri2015", p.ref).trim().split("\n");
   assert.match(csv[0], /% REI\/RNI per serve/);
   assert.equal(csv[csv.length - 1], '"Based on PDRI 2015 (male, 19–29 years)",,,,');
   assert.doesNotMatch(N.RDA_PRESETS.codex.label, /use for PH/);
+});
+
+test("edited PDRI values never print the preset's age group (review 29 Dec 2026)", () => {
+  const p = N.RDA_PRESETS.ph_pdri2015;
+  assert.equal(N.basedOnLine("ph_pdri2015", Object.assign({}, p.ref)), "Based on PDRI 2015 (male, 19–29 years)");
+  // a maker following the hint enters the 6-9 y values: percentages change, so the group must not stay "male, 19-29"
+  const child = Object.assign({}, p.ref, { energy: 1600, protein: 30, fibre: 14 });
+  assert.match(N.basedOnLine("ph_pdri2015", child), /^Based on PDRI 2015 \(age and sex group: _+\)$/);
+  const prot = { name: "p", protein: 100, carb: 0, sugars: 0, addedSugars: 0, fat: 0, satFat: 0, sodium: 0 };
+  const r = run({ items: [{ food: prot, grams: 100 }], serveSize: 10, rda: child });
+  assert.equal(N.panelRows(r).find((x) => x.key === "protein").rda, "33%");
+  const csv = N.panelCsv(r, 10, "ph_pdri2015", child).trim().split("\n");
+  assert.doesNotMatch(csv[csv.length - 1], /19–29/);
+  assert.equal(N.basedOnLine("ph_pdri2015", undefined).indexOf("19–29"), -1);
+  assert.equal(N.basedOnLine("fssai", child), "");
 });
 
 test("trans fat, cholesterol and fibre: calculated only when every ingredient used carries them", () => {

@@ -33,3 +33,6 @@ section.card h2.sec { margin-top:22px; padding-top:16px; border-top:1px solid va
 
 /* long source URLs and warnings wrap instead of widening the page on a phone */
 #preset-source, #saved-notes, #msgs { overflow-wrap: anywhere; }
+
+/* "not calculated" in the body font: in the monospace number font it pushed the % column off a 390px screen */
+.panel td.nc { font-family:inherit; font-size:.75rem; }
